@@ -141,4 +141,26 @@ pre.hc { margin: 0; font-family: var(--font); font-size: 14px; white-space: pre-
 .spin { width: 20px; height: 20px; border-radius: 50%; border: 3px solid var(--line); border-top-color: var(--accent); animation: sp 0.8s linear infinite; }
 @keyframes sp { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .spin { animation: none; } }
+.tabs button { position: relative; }
+.badge { position: absolute; top: 2px; left: calc(50% + 8px); background: var(--bad); color: #fff; font-size: 11px; font-weight: 700; min-width: 18px; height: 18px; border-radius: 9px; padding: 0 5px; display: flex; align-items: center; justify-content: center; }
+.ap { display: flex; flex-direction: column; gap: 8px; }
+.ap-h { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.ap-h b { font-size: 16px; }
+.kv { display: grid; grid-template-columns: 92px 1fr; gap: 3px 10px; font-size: 14px; }
+.kv dt { color: var(--muted); }
+.kv dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+.row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.btn.no { background: var(--bad-soft); color: var(--bad); }
+.btn.small { padding: 8px; font-size: 14px; }
+.notes { margin: 0; padding-left: 18px; font-size: 13.5px; color: var(--muted); display: flex; flex-direction: column; gap: 3px; }
+.notes b { color: var(--fg); }
+.g td.flag { background: var(--warn-soft); }
+.g th.black { text-decoration: underline wavy var(--warn); }
+.g td.dirty { box-shadow: inset 0 0 0 2px var(--accent); }
+select.sel { border: 1px solid var(--line); border-radius: 10px; padding: 9px 10px; background: var(--surface); width: 100%; }
+.rep { border-collapse: collapse; font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.rep th, .rep td { border-bottom: 1px solid var(--line); padding: 6px 8px; text-align: right; white-space: nowrap; }
+.rep th { background: var(--sunk); font-weight: 600; font-size: 11.5px; position: sticky; top: 0; }
+.rep td:nth-child(-n+4), .rep th:nth-child(-n+4) { text-align: left; }
+.rep td.un { color: var(--bad); font-weight: 700; }
 [hidden] { display: none !important; }
