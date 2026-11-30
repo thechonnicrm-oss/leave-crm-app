@@ -51,7 +51,7 @@
   }
   function renderHome() {
     var m = ME, el = $('page-home'), sc = m.statsCycle, sy = m.statsYear;
-    el.innerHTML =
+    el.innerHTML = (m.isHead ? '<div class="card"><div class="card-h"><h2>📋 ยอดประจำการวันนี้</h2><button class="chip" id="hcCopy">คัดลอก</button></div><pre class="hc" id="hcText">กำลังโหลด…</pre></div>' : '') +
       '<div class="card"><div class="card-h"><h2>โควต้าการลา</h2><span class="muted">รอบ ' + esc(m.cycle.name) + '</span></div>' +
       quotaBlock('ลาป่วย', m.quota.SICK, 'รอบนี้') + quotaBlock('ลาพักร้อน', m.quota.ANNUAL, 'ปีนี้') + quotaBlock('ลากิจ', m.quota.PERSONAL, 'ปีนี้') +
       '<div class="q-row"><span>หยุดประจำรอบนี้</span><b>' + m.offThisCycle + ' / ' + m.offTarget + ' วัน</b></div>' +
@@ -63,6 +63,7 @@
       }).join('') +
       '<tr><td><b>ลารวม</b></td><td><b>' + sc.total + ' วัน</b> <span class="muted">(' + sc.times + ' ครั้ง)</span></td><td><b>' + sy.total + ' วัน</b> <span class="muted">(' + sy.times + ' ครั้ง)</span></td></tr></tbody></table></div>' +
       '<div class="card"><h2>คำขอของฉัน</h2><div id="reqList"><div class="muted">กำลังโหลด…</div></div></div>';
+    if (m.isHead) api('headcount').then(function (h) { $('hcText').textContent = h.text; }).catch(function (e) { $('hcText').textContent = e.message; });
     api('myRequests').then(function (list) {
       $('reqList').innerHTML = list.length ? list.map(function (r) {
         return '<div class="req"><div><div class="t">' + esc(r.type) + (r.part && r.part !== 'เต็มวัน' ? ' ' + esc(r.part) : '') + ' <span class="muted">' + esc(r.no) + '</span></div>' +
@@ -198,6 +199,12 @@
     if (t.dataset.type) { state.leave.type = t.dataset.type; return renderLeave(); }
     if (t.dataset.part) { state.leave.part = t.dataset.part; return renderLeave(); }
     if (t.id === 'f-send') return sendLeave();
+    if (t.id === 'hcCopy') {
+      var txt = $('hcText').textContent;
+      if (navigator.clipboard) navigator.clipboard.writeText(txt).then(function () { toast('คัดลอกแล้ว วางในแชทได้เลย'); }, function () { selectText($('hcText')); });
+      else selectText($('hcText'));
+      return;
+    }
     if (t.dataset.cancel) {
       if (t.dataset.confirm !== '1') { t.dataset.confirm = '1'; t.textContent = 'แตะอีกครั้งเพื่อยืนยันยกเลิก'; return; }
       return api('cancel', { no: t.dataset.cancel }).then(function () { toast('ยกเลิกแล้ว'); return api('me'); }).then(function (m) { ME = m; renderHome(); }).catch(fail);
@@ -214,6 +221,7 @@
   document.addEventListener('input', function (ev) { if (ev.target.id === 'f-reason') state.leave.reason = ev.target.value; });
   $('sheetBg').addEventListener('click', closeSheet);
 
+  function selectText(el) { var r = document.createRange(); r.selectNodeContents(el); var s = window.getSelection(); s.removeAllRanges(); s.addRange(r); toast('เลือกข้อความแล้ว กดคัดลอกได้เลย'); }
   function fail(e) {
     loading(false);
     if (e && e.code === 'NOT_REGISTERED') {
@@ -269,6 +277,7 @@
         days: days.map(function (d) { return { d: d, hol: d === '2026-12-31' || d === '2027-01-01' ? 'x' : '' }; }),
         rows: team.map(function (n, i) { return { id: 'D' + i, nick: n, name: n, cells: days.map(function (d) { return d === '2026-12-30' ? 'หยุด' : d === '2026-12-31' || d === '2027-01-01' ? 'นักขัต' : dow(d) === (i % 7) && d > '2027-01-02' ? 'หยุด' : (i === 4 && d === '2027-01-07' ? 'ลาป่วย' : ''); }) }; }) };
     }
+    else if (name === 'headcount') out = { text: '📋 ยอดประจำการ พฤ. 7 ม.ค. 2570\n\nU7 ประชากร 19 คน\nหยุดประจำ 3 คน\nลาป่วย 1 คน\nเหลือประจำการ 15 คน\n\nU10 ประชากร 16 คน\nหยุดประจำ 2 คน\nเหลือประจำการ 14 คน\n\nU21 ประชากร 7 คน\nหยุดประจำ 1 คน\nลากิจ 1 คน\nเหลือประจำการ 5 คน' };
     else if (name === 'requestLeave') out = { no: 'R0013', needCert: a.type === 'SICK' && a.part === 'full', warn: [], unpaid: a.type === 'PERSONAL' ? 1 : 0 };
     else out = {};
     return new Promise(function (res) { setTimeout(function () { res(JSON.parse(JSON.stringify(out))); }, 150); });
