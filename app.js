@@ -171,6 +171,7 @@
       '<dt>ประเภท</dt><dd>' + esc(r.typeLabel) + (r.part && r.part !== 'เต็มวัน' ? ' ' + esc(r.part) : '') + '</dd>' +
       '<dt>วันที่</dt><dd>' + dates + '</dd>' +
       (r.partner ? '<dt>สลับกับ</dt><dd>' + esc(r.partner) + '</dd>' : '') +
+      (r.swapCount ? '<dt>ขอสลับ/ย้ายรอบนี้</dt><dd' + (/เกิน/.test(r.swapCount) ? ' style="color:var(--bad);font-weight:700"' : '') + '>' + esc(r.swapCount) + '</dd>' : '') +
       '<dt>เหตุผล</dt><dd>' + esc(r.reason || '-') + '</dd>' +
       (r.quota ? '<dt>โควต้า</dt><dd>ใช้ ' + r.quota.used + ' / ' + r.quota.total + ' วัน (' + r.quota.scope + ')</dd>' : '') +
       (r.unpaid ? '<dt>ไม่รับค่าจ้าง</dt><dd style="color:var(--bad);font-weight:700">' + r.unpaid + ' วัน (หมดโควต้า)</dd>' : '') +
@@ -420,7 +421,7 @@
     else if (name === 'pending') out = [
       { no: 'R0021', nick: 'ทราย', unit: 'U7', type: 'PERSONAL', typeLabel: 'ลากิจ', part: 'เต็มวัน', from: '2027-01-14', to: '2027-01-14', days: 1, reason: 'พาแม่ไปโรงพยาบาล', quota: { used: 1, total: 3, scope: 'ปีนี้' }, unpaid: 0, note: '' },
       { no: 'R0022', nick: 'จู', unit: 'U7', type: 'ANNUAL', typeLabel: 'ลาพักร้อน', part: 'เต็มวัน', from: '2027-01-20', to: '2027-01-22', days: 3, reason: 'กลับบ้านต่างจังหวัด', quota: { used: 5, total: 6, scope: 'ปีนี้' }, unpaid: 2, note: '⚠️ คนไม่พอ: 21/1 เหลือ 13 คน (ขั้นต่ำ 14)' },
-      { no: 'R0023', nick: 'บิว', unit: 'U7', type: 'SWAP', typeLabel: 'สลับวันหยุด', from: '2027-01-15', to: '2027-01-17', days: 0, partner: 'โมเม', reason: 'ไปงานบวช' }];
+      { no: 'R0023', nick: 'บิว', unit: 'U7', type: 'SWAP', typeLabel: 'สลับวันหยุด', from: '2027-01-15', to: '2027-01-17', days: 0, partner: 'โมเม', reason: 'ไปงานบวช', swapCount: 'ครั้งที่ 2 จาก 2' }];
     else if (name === 'decide') out = a.no === 'R0022' && !a.force && a.ok ? { blocked: ['21/1 คนใน U7 ต่ำกว่าขั้นต่ำ'] } : { no: a.no, status: a.ok ? 'อนุมัติ' : 'ไม่อนุมัติ' };
     else if (name === 'draft') {
       var dd = range(nxt.start, nxt.end);
