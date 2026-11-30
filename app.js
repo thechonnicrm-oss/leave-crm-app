@@ -100,7 +100,11 @@
       var by = {};
       r.list.forEach(function (x) { (by[x.unit] = by[x.unit] || []).push(x); });
       var html = '<h2>' + th(d) + '</h2>' + (r.holiday ? '<div class="notice info">🎌 ' + esc(r.holiday) + '</div>' : '');
-      if (!r.list.length) html += '<div class="muted" style="margin-top:8px">วันนี้ไม่มีใครหยุดหรือลา</div>';
+      var hd = r.heads || [];
+      html += '<div class="who-u">👔 หัวหน้า' + (hd.length ? 'ไม่อยู่ · ' + hd.length + ' คน' : 'อยู่ครบ') + '</div>' + hd.map(function (x) {
+        return '<div class="who-row' + (x.me ? ' me' : '') + '"><span>' + esc(x.nick) + ' <span class="muted">' + esc(x.label) + '</span></span><span class="pill st-' + esc(x.st) + '">' + esc(x.st) + '</span></div>';
+      }).join('');
+      if (!r.list.length) html += '<div class="muted" style="margin-top:8px">ในทีมไม่มีใครหยุดหรือลา</div>';
       Object.keys(by).forEach(function (u) {
         html += '<div class="who-u">' + esc(u) + ' · ' + by[u].length + ' คน</div>' + by[u].map(function (x) {
           return '<div class="who-row' + (x.me ? ' me' : '') + '"><span>' + esc(x.nick) + (x.me ? ' (คุณ)' : '') + '</span><span class="pill st-' + esc(x.st) + '">' + esc(x.st) + '</span></div>';
@@ -405,7 +409,7 @@
     var out;
     if (name === 'me' || name === 'myRequests') out = data[name];
     else if (name === 'mySchedule') out = range(a.from, a.to).map(function (d) { return { d: d, st: offs[d] || '', hol: d === '2026-12-31' ? 'วันสิ้นปี' : d === '2027-01-01' ? 'วันขึ้นปีใหม่' : '' }; });
-    else if (name === 'whoOff') out = { date: a.date, holiday: '', list: [{ nick: 'น้อยหน่า', unit: 'U7', st: offs[a.date] || 'หยุด', me: true }, { nick: 'บิว', unit: 'U7', st: 'หยุด' }, { nick: 'ทราย', unit: 'U7', st: 'ลาป่วย' }] };
+    else if (name === 'whoOff') out = { date: a.date, holiday: '', list: [{ nick: 'น้อยหน่า', unit: 'U7', st: offs[a.date] || 'หยุด', me: true }, { nick: 'บิว', unit: 'U7', st: 'หยุด' }, { nick: 'ทราย', unit: 'U7', st: 'ลาป่วย' }], heads: [{ nick: 'เมย์', label: 'หัวหน้า U7/U25/U10', st: 'หยุด' }] };
     else if (name === 'grid') {
       var c = a.cycle === nxt.key ? nxt : cur, days = range(c.start, c.end);
       out = { unit: a.unit, cycle: c, min: 6, statuses: ['ทำงาน', 'หยุด', 'นักขัต', 'หยุดสลับ', 'พักร้อน', 'ลาป่วย', 'ป่วยครึ่งเช้า', 'ป่วยครึ่งบ่าย', 'ลากิจ', 'กิจครึ่งเช้า', 'กิจครึ่งบ่าย', 'ขาดงาน'],
