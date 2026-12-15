@@ -164,3 +164,54 @@ select.sel { border: 1px solid var(--line); border-radius: 10px; padding: 9px 10
 .rep td:nth-child(-n+4), .rep th:nth-child(-n+4) { text-align: left; }
 .rep td.un { color: var(--bad); font-weight: 700; }
 [hidden] { display: none !important; }
+
+/* ---------- ภาพรวมบริษัท ---------- */
+/* สีชุดข้อมูลเรียงตายตัว (ผ่านการตรวจตาบอดสีแล้ว) ห้ามสลับลำดับ */
+:root { --s1: #257de0; --s2: #f47230; --s3: #00b894; --s4: #f2a600; --s5: #ee7fac; --s6: #008a17; }
+@media (prefers-color-scheme: dark) { :root { --s1: #338ced; --s2: #e76624; --s3: #00a888; --s4: #d28e05; --s5: #e24d8b; --s6: #0aac23; } }
+#ovBody.dim { opacity: .55; pointer-events: none; transition: opacity .15s; }
+.ov-actions { display: flex; gap: 6px; flex-shrink: 0; }
+.ov-filters { display: flex; flex-direction: column; gap: 10px; }
+.ov-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.ov-f label { font-size: 13px; font-weight: 500; color: var(--muted); }
+.ov-f select, .ov-f input { border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; background: var(--surface); width: 100%; min-width: 0; }
+.ov-clear { justify-content: flex-end; }
+.ov-note { font-size: 12.5px; line-height: 1.6; }
+.kpis { display: grid; grid-template-columns: repeat(2, 1fr); gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+.kpis.three { grid-template-columns: 1fr; }
+@media (min-width: 560px) { .kpis { grid-template-columns: repeat(3, 1fr); } .kpis.three { grid-template-columns: repeat(3, 1fr); } }
+.kpi { background: var(--surface); padding: 10px 12px; min-width: 0; }
+.kpi-l { font-size: 12.5px; color: var(--muted); }
+.kpi-v { font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.3; }
+.kpi-v.good, td.good { color: var(--ok); }
+.kpi-v.bad, td.bad { color: var(--bad); }
+.kpi-s { font-size: 12px; color: var(--muted); }
+.up { color: var(--ok); } .down { color: var(--bad); }
+svg.chart { width: 100%; height: auto; display: block; overflow: visible; }
+svg.chart .grid { stroke: var(--line); stroke-width: 1; }
+svg.chart .ax { fill: var(--muted); font-size: 11px; font-family: var(--font); }
+svg.chart .bar { fill: var(--accent); }
+svg.chart .bar.partial { fill: var(--accent); opacity: .5; }
+svg.chart .target { fill: none; stroke: var(--fg); stroke-width: 2; stroke-dasharray: 5 4; }
+svg.chart .line { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+svg.chart .dot { stroke: var(--surface); stroke-width: 2; }
+svg.chart .hitbox { fill: transparent; }
+svg.chart .hit { cursor: pointer; }
+svg.chart .hit:hover .hitbox, svg.chart .hit.on .hitbox { fill: var(--sunk); fill-opacity: .7; }
+.legend i.dash { background: none; border: 0; border-top: 2px dashed var(--fg); border-radius: 0; height: 0; vertical-align: 3px; }
+.tipline { font-size: 13px; min-height: 1.5em; font-variant-numeric: tabular-nums; }
+.tbl { overflow-x: auto; }
+.ov-t { min-width: 560px; }
+.ov-t td, .ov-t th { white-space: nowrap; vertical-align: top; }
+.ov-t td .muted { font-size: 11.5px; }
+.linkish { background: none; border: 0; padding: 0; color: var(--accent); text-decoration: underline; }
+.share { display: flex; flex-direction: column; gap: 3px; min-width: 70px; }
+.share .bar { height: 5px; }
+details.tv summary { cursor: pointer; color: var(--accent); font-size: 13px; }
+details.tv .stats { margin-top: 6px; }
+@media print {
+  .top, .tabs, .demo-bar, .ov-actions, .ov-filters, details.tv summary, .tipline { display: none !important; }
+  details.tv[open] summary { display: none; }
+  main { max-width: none; padding: 0; }
+  .card { break-inside: avoid; border-color: #ccc; }
+}
