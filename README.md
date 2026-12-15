@@ -11,3 +11,4 @@
 - `app.js` การทำงานของแอป
 - `style.css` หน้าตา
 - `config.js` ตั้งค่า LIFF ID และ URL ของ Apps Script
+- `overview.js` แท็บ ภาพรวมบริษัท (ยอดขาย การโทร KPI) ดูข้อมูลที่ Apps Script ต้องส่งใน `docs/company-overview-api.md`

@@ -35,10 +35,10 @@
   function loading(on) { $('loading').hidden = !on; }
   function pillCls(st) { return st === 'อนุมัติ' ? 'p-ok' : st === 'ไม่อนุมัติ' ? 'p-no' : st === 'ยกเลิก' ? 'p-x' : 'p-wait'; }
   function show(page) {
-    ['home', 'cal', 'leave', 'approve', 'boss'].forEach(function (p) { $('page-' + p).hidden = p !== page; });
+    ['home', 'cal', 'leave', 'approve', 'boss', 'overview'].forEach(function (p) { $('page-' + p).hidden = p !== page; });
     Array.prototype.forEach.call(document.querySelectorAll('.tabs button'), function (b) { b.classList.toggle('on', b.dataset.page === page); });
     try { localStorage.setItem('tab', page); } catch (e) { }
-    ({ home: renderHome, cal: renderCal, leave: renderLeave, approve: renderApprove, boss: renderBoss })[page]();
+    ({ home: renderHome, cal: renderCal, leave: renderLeave, approve: renderApprove, boss: renderBoss, overview: renderOverview })[page]();
   }
 
   /* ---------- หน้า ของฉัน ---------- */
@@ -318,8 +318,12 @@
     }).catch(function (e) { toast(e.message); });
   }
 
+  /* ---------- หน้า ภาพรวมบริษัท (overview.js) ---------- */
+  function renderOverview() { window.CompanyOverview.mount({ api: api, esc: esc, toast: toast }); }
+
   /* ---------- events ---------- */
   document.addEventListener('click', function (ev) {
+    if (!$('page-overview').hidden && window.CompanyOverview.click(ev.target)) return;
     var t = ev.target.closest('button, td.c');
     if (!t) return;
     if (t.dataset.page) return show(t.dataset.page);
@@ -355,6 +359,7 @@
     if (t.matches('td.c')) return pickCell(+t.dataset.r, +t.dataset.c, t.dataset.m);
   });
   document.addEventListener('change', function (ev) {
+    if (!$('page-overview').hidden && window.CompanyOverview.change(ev.target)) return;
     if (ev.target.id === 'f-from') { state.leave.from = ev.target.value; if (state.leave.part === 'full' && $('f-to')) { $('f-to').min = ev.target.value; if ($('f-to').value < ev.target.value) $('f-to').value = ev.target.value; } }
     if (ev.target.id === 'f-to') state.leave.to = ev.target.value;
   });
@@ -378,9 +383,9 @@
       ME = m; loading(false);
       $('who').textContent = m.nick + ' · ' + m.unit + (m.isHead ? ' · ' + m.role : '');
       $('cyclePill').textContent = 'รอบ ' + m.cycle.name;
-      $('tabApprove').hidden = !m.isHead; $('tabBoss').hidden = !m.isHead; setBadge(m.pendingCount || 0);
+      $('tabApprove').hidden = !m.isHead; $('tabBoss').hidden = !m.isHead; $('tabOverview').hidden = !m.canOverview; setBadge(m.pendingCount || 0);
       var tab = 'home'; try { tab = localStorage.getItem('tab') || 'home'; } catch (e) { }
-      if (['home', 'cal', 'leave', 'approve', 'boss'].indexOf(tab) < 0 || ((tab === 'approve' || tab === 'boss') && !m.isHead)) tab = 'home';
+      if (['home', 'cal', 'leave', 'approve', 'boss', 'overview'].indexOf(tab) < 0 || ((tab === 'approve' || tab === 'boss') && !m.isHead) || (tab === 'overview' && !m.canOverview)) tab = 'home';
       show(tab);
     }).catch(fail);
   }
@@ -402,7 +407,7 @@
       me: { id: '69048', name: 'ตัวอย่าง พนักงาน', nick: 'น้อยหน่า', unit: 'U7', role: 'หัวหน้า Unit', today: today, cycle: cur, next: nxt,
         quota: { SICK: { total: 3, used: 0.5, pending: 0 }, ANNUAL: { total: 6, used: 2, pending: 0 }, PERSONAL: { total: 3, used: 3, pending: 0 } },
         offTarget: 4, offThisCycle: 4, statsCycle: { sl: 0.5, pl: 0.5, al: 0, un: 0, total: 1, times: 2 }, statsYear: { sl: 2.5, pl: 3, al: 2, un: 1, total: 8.5, times: 6 }, yearBE: 2570,
-        unpaidCycle: 0, certsPending: [], notice: { ANNUAL: 7, PERSONAL: 3 }, editUnits: ['U7', 'U21', 'U10'], isHead: true, isBoss: false, pendingCount: 3 },
+        unpaidCycle: 0, certsPending: [], notice: { ANNUAL: 7, PERSONAL: 3 }, editUnits: ['U7', 'U21', 'U10'], isHead: true, isBoss: false, canOverview: true, pendingCount: 3 },
       myRequests: [{ no: 'R0012', type: 'ลาพักร้อน', part: 'เต็มวัน', from: '2027-01-20', to: '2027-01-21', status: 'รออนุมัติ', canCancel: true },
         { no: 'R0009', type: 'ลากิจ', part: 'ครึ่งเช้า', from: '2027-01-13', to: '2027-01-13', status: 'อนุมัติ' },
         { no: 'R0004', type: 'ลาป่วย', part: 'เต็มวัน', from: '2026-12-28', to: '2026-12-28', status: 'ไม่อนุมัติ' }]
@@ -431,6 +436,7 @@
           cells: dd.map(function (d) { return dow(d) === (d < '2027-02-07' ? q : nq) ? 'หยุด' : ''; }) }; }) };
     }
     else if (name === 'saveDraft') out = { changed: 34 };
+    else if (name === 'companyOverview') out = window.CompanyOverview.demo(a, today);
     else if (name === 'report') out = { title: a.period.length === 4 ? 'ปี ' + (+a.period + 543) : cycleLabel(a.period), from: cur.start, to: cur.end,
       head: ['Unit', 'รหัส', 'ชื่อ-นามสกุล', 'ชื่อเล่น', 'หยุดประจำ', 'หยุดสลับ', 'นักขัตฤกษ์', 'พักร้อน', 'ลาป่วย', 'ลากิจ', 'ขาดงานไม่รับค่าจ้าง', 'พักร้อนคงเหลือ (ปี)', 'ลากิจคงเหลือ (ปี)', 'ใบรับรองแพทย์ค้าง'],
       rows: team.map(function (n, i) { return ['U7', '6700' + i, 'ตัวอย่าง ' + n, n, 4, i % 3 ? 0 : 1, 2, i === 1 ? 2 : 0, i === 4 ? 1.5 : 0, i === 2 ? 1 : 0, i === 5 ? 1 : 0, 6 - (i % 3), 3 - (i % 2), '']; }) };
