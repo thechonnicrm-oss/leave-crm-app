@@ -6,8 +6,8 @@
   var DOW = ['อา.', 'จ.', 'อ.', 'พ.', 'พฤ.', 'ศ.', 'ส.'];
   var MON = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
   var SHORT = { 'หยุด': 'หยุด', 'หยุดสลับ': 'สลับ', 'นักขัต': 'นักขัต', 'พักร้อน': 'พักร้อน', 'ลาป่วย': 'ป่วย', 'ป่วยครึ่งเช้า': 'ป่วย½เช้า', 'ป่วยครึ่งบ่าย': 'ป่วย½บ่าย',
-    'ลากิจ': 'กิจ', 'กิจครึ่งเช้า': 'กิจ½เช้า', 'กิจครึ่งบ่าย': 'กิจ½บ่าย', 'ขาดงาน': 'ขาดงาน', 'ขาดงานครึ่งเช้า': 'ขาด½เช้า', 'ขาดงานครึ่งบ่าย': 'ขาด½บ่าย', 'ทำงาน': '' };
-  var idToken = null, ME = null, state = { calCycle: 'cur', leave: { type: 'SICK', part: 'full' }, gridUnit: null, gridCycle: 'cur', grid: null, boss: 'grid', draft: null, dirty: {}, rep: { period: '', unit: '' }, repData: null };
+    'ลากิจ': 'กิจ', 'กิจครึ่งเช้า': 'กิจ½เช้า', 'กิจครึ่งบ่าย': 'กิจ½บ่าย', 'ขาดงาน': 'ขาดงาน', 'ขาดงานครึ่งเช้า': 'ขาด½เช้า', 'ขาดงานครึ่งบ่าย': 'ขาด½บ่าย', 'OT': 'OT', 'ทำงาน': '' };
+  var idToken = null, ME = null, state = { calCycle: 'cur', leave: { type: 'SICK', part: 'full' }, gridUnit: null, gridCycle: 'cur', grid: null, boss: 'grid', draft: null, dirty: {}, rep: { period: '', unit: '' }, repData: null, ot: null };
   var $ = function (id) { return document.getElementById(id); };
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
 
@@ -167,6 +167,11 @@
   }
   function apCard(r) {
     var dates = r.type === 'SWAP' ? th(r.from) + ' ↔ ' + th(r.to) : r.type === 'MOVE' ? th(r.from) + ' → ' + th(r.to) : rangeTh(r.from, r.to) + ' (' + r.days + ' วัน)';
+    if (r.type === 'OT') return '<div class="card ap" id="ap-' + esc(r.no) + '"><div class="ap-h"><b>💪 OT ทั้งทีม · ' + esc(r.unit) + '</b><span class="muted">' + esc(r.no) + '</span></div><dl class="kv">' +
+      '<dt>ผู้ขอ</dt><dd>' + esc(r.nick) + '</dd><dt>วันที่</dt><dd>' + dates + '</dd>' +
+      '<dt>จำนวนคน</dt><dd>' + (r.members || []).length + ' คน</dd><dt>รายชื่อ</dt><dd>' + esc((r.members || []).join(', ')) + '</dd>' +
+      '<dt>เหตุผล</dt><dd>' + esc(r.reason || '-') + '</dd></dl>' +
+      '<div class="out"></div><div class="row2"><button class="btn small" data-ap="' + esc(r.no) + '">อนุมัติ</button><button class="btn small no" data-rj="' + esc(r.no) + '">ไม่อนุมัติ</button></div></div>';
     return '<div class="card ap" id="ap-' + esc(r.no) + '"><div class="ap-h"><b>' + esc(r.nick) + ' · ' + esc(r.unit) + '</b><span class="muted">' + esc(r.no) + '</span></div><dl class="kv">' +
       '<dt>ประเภท</dt><dd>' + esc(r.typeLabel) + (r.part && r.part !== 'เต็มวัน' ? ' ' + esc(r.part) : '') + '</dd>' +
       '<dt>วันที่</dt><dd>' + dates + '</dd>' +
@@ -201,10 +206,10 @@
   /* ---------- หน้า หัวหน้า: ตาราง Unit · จัดวันหยุด · รายงาน ---------- */
   function renderBoss() {
     var el = $('page-boss');
-    el.innerHTML = '<div class="seg">' + [['grid', 'ตาราง Unit'], ['draft', 'จัดวันหยุด'], ['report', 'รายงาน']].map(function (x) {
+    el.innerHTML = '<div class="seg">' + [['grid', 'ตาราง'], ['draft', 'จัดวันหยุด'], ['ot', 'ขอ OT'], ['report', 'รายงาน']].map(function (x) {
       return '<button data-bs="' + x[0] + '" class="' + (state.boss === x[0] ? 'on' : '') + '">' + x[1] + '</button>';
     }).join('') + '</div><div id="bossBody" class="page"></div>';
-    ({ grid: renderGrid, draft: renderDraft, report: renderReport })[state.boss]();
+    ({ grid: renderGrid, draft: renderDraft, ot: renderOT, report: renderReport })[state.boss]();
   }
   function unitChips(attr) {
     if (!state.gridUnit) { try { state.gridUnit = localStorage.getItem('gridUnit'); } catch (e) { } }
@@ -231,7 +236,7 @@
       }).join('') + (draft ? '<td class="' + (off !== g.offTarget ? 'flag' : '') + '"><b>' + off + '</b></td>' : '') + '</tr>';
     }).join('') + '</tbody>';
     var foot = '<tfoot><tr><td class="nm">ทำงาน</td>' + g.days.map(function (x, ci) {
-      var n = g.rows.filter(function (r) { var s = r.cells[ci]; return !s || s === 'ทำงาน' || /ครึ่ง/.test(s); }).length;
+      var n = g.rows.filter(function (r) { var s = r.cells[ci]; return !s || s === 'ทำงาน' || s === 'OT' || /ครึ่ง/.test(s); }).length;
       return '<td class="' + (g.min && n > 0 && n < g.min && !x.hol ? 'short' : '') + '">' + n + '</td>';
     }).join('') + (draft ? '<td></td>' : '') + '</tr></tfoot>';
     $(draft ? 'dw' : 'gw').innerHTML = '<table class="g">' + head + body + foot + '</table>';
@@ -276,6 +281,46 @@
       state.dirty = {}; btn.textContent = 'บันทึกแล้ว';
       $('draftMsg').innerHTML = '<div class="notice ok">✅ บันทึกตาราง ' + esc(state.draft.unit) + ' รอบ ' + esc(state.draft.cycle.name) + ' แล้ว (เปลี่ยน ' + r.changed + ' ช่อง) · น้องดูได้ในแอปและ LINE ทันที</div>';
     }).catch(function (e) { btn.disabled = false; btn.dataset.confirm = ''; btn.textContent = 'ยืนยันและบันทึกตาราง'; $('draftMsg').innerHTML = '<div class="notice bad">' + esc(e.message) + '</div>'; });
+  }
+
+  /* ---------- ขอ OT ทั้งทีม ---------- */
+  function renderOT() {
+    var t = ME.today;
+    $('bossBody').innerHTML = unitChips('otunit') +
+      '<div class="card"><h2>💪 ขอ OT ทั้งทีม · ' + esc(state.gridUnit) + '</h2>' +
+      '<div class="muted">' + (ME.isBoss ? 'หัวหน้าฝ่าย/แอดมินขอ = ลง OT ทันที' : 'ส่งให้หัวหน้าฝ่ายอนุมัติ อนุมัติแล้วระบบลง "OT" ในตารางให้เอง') + ' · คนที่ลาอยู่จะไม่ถูกลง OT</div>' +
+      '<div class="row2"><div class="field"><label for="ot-from">ตั้งแต่</label><input type="date" id="ot-from" class="sel" min="' + t + '" value="' + t + '"></div>' +
+      '<div class="field"><label for="ot-to">ถึง</label><input type="date" id="ot-to" class="sel" min="' + t + '" value="' + t + '"></div></div>' +
+      '<div class="field"><label for="ot-reason">เหตุผล</label><input id="ot-reason" class="sel" placeholder="เช่น งานเร่งยอดสิ้นปี"></div>' +
+      '<button class="btn ghost" id="otLoad">ดูรายชื่อทีม</button></div><div id="otOut"></div>';
+  }
+  function loadOT() {
+    var from = $('ot-from').value, to = $('ot-to').value || from;
+    if (!from) return toast('เลือกวันที่ก่อน');
+    if (to < from) return toast('วันสิ้นสุดต้องไม่ก่อนวันเริ่ม');
+    $('otOut').innerHTML = '<div class="loading"><div class="spin"></div>กำลังโหลด…</div>';
+    api('otCandidates', { unit: state.gridUnit, from: from, to: to }).then(function (d) {
+      state.ot = d;
+      $('otOut').innerHTML = '<div class="card"><div class="card-h"><h2>เลือกคนที่ทำ OT</h2><span class="muted" id="otCount"></span></div>' +
+        '<div class="muted">' + rangeTh(from, to) + ' · ติ๊กออกคนที่ไม่มา</div>' +
+        d.list.map(function (x) {
+          var sts = x.sts.filter(function (s) { return s && s !== 'ทำงาน'; });
+          return '<label class="who-row"><span><input type="checkbox" class="otc" value="' + esc(x.id) + '"' + (x.leave ? '' : ' checked') + '> ' + esc(x.nick) +
+            (sts.length ? ' <span class="muted">(' + esc(sts.join(', ')) + ')</span>' : '') + '</span>' + (x.leave ? '<span class="pill st-ลาป่วย">ลาอยู่</span>' : '') + '</label>';
+        }).join('') +
+        '<button class="btn" id="otSend" style="margin-top:12px">' + (ME.isBoss ? 'ลง OT' : 'ส่งขอ OT') + '</button><div id="otMsg"></div></div>';
+      otCount();
+    }).catch(function (e) { $('otOut').innerHTML = '<div class="notice bad">' + esc(e.message) + '</div>'; });
+  }
+  function otIds() { return Array.prototype.filter.call(document.querySelectorAll('.otc'), function (c) { return c.checked; }).map(function (c) { return c.value; }); }
+  function otCount() { var n = otIds().length, el = $('otCount'); if (el) el.textContent = n + ' คน'; }
+  function sendOT(btn) {
+    var ids = otIds(); if (!ids.length) return toast('ยังไม่ได้เลือกใคร');
+    btn.disabled = true; btn.textContent = 'กำลังส่ง…';
+    api('requestOT', { unit: state.gridUnit, from: $('ot-from').value, to: $('ot-to').value || $('ot-from').value, ids: ids, reason: $('ot-reason').value.trim() }).then(function (r) {
+      btn.textContent = 'ส่งแล้ว';
+      $('otMsg').innerHTML = '<div class="notice ok">' + (r.auto ? '✅ ลง OT ' + r.count + ' คนแล้ว (' + esc(r.no) + ') ดูได้ในแท็บตาราง' : '📨 ส่งคำขอ ' + esc(r.no) + ' (' + r.count + ' คน) ให้หัวหน้าฝ่ายแล้ว') + '</div>';
+    }).catch(function (e) { btn.disabled = false; btn.textContent = ME.isBoss ? 'ลง OT' : 'ส่งขอ OT'; $('otMsg').innerHTML = '<div class="notice bad">' + esc(e.message) + '</div>'; });
   }
 
   function prevCycleKey(k) { var y = +k.slice(0, 4), m = +k.slice(5); m--; if (!m) { m = 12; y--; } return y + '-' + ('0' + m).slice(-2); }
@@ -339,6 +384,9 @@
       return api('cancel', { no: t.dataset.cancel }).then(function () { toast('ยกเลิกแล้ว'); return api('me'); }).then(function (m) { ME = m; renderHome(); }).catch(fail);
     }
     if (t.dataset.unit) { state.gridUnit = t.dataset.unit; try { localStorage.setItem('gridUnit', t.dataset.unit); } catch (e) { } return renderGrid(); }
+    if (t.dataset.otunit) { state.gridUnit = t.dataset.otunit; try { localStorage.setItem('gridUnit', t.dataset.otunit); } catch (e) { } return renderOT(); }
+    if (t.id === 'otLoad') return loadOT();
+    if (t.id === 'otSend') return sendOT(t);
     if (t.dataset.dunit) { state.gridUnit = t.dataset.dunit; try { localStorage.setItem('gridUnit', t.dataset.dunit); } catch (e) { } return renderDraft(); }
     if (t.dataset.gc) { state.gridCycle = t.dataset.gc; return renderGrid(); }
     if (t.dataset.bs) { state.boss = t.dataset.bs; return renderBoss(); }
@@ -360,6 +408,7 @@
   });
   document.addEventListener('input', function (ev) { if (ev.target.id === 'f-reason') state.leave.reason = ev.target.value; });
   $('sheetBg').addEventListener('click', closeSheet);
+  document.addEventListener('change', function (ev) { if (ev.target.classList && ev.target.classList.contains('otc')) otCount(); });
 
   function selectText(el) { var r = document.createRange(); r.selectNodeContents(el); var s = window.getSelection(); s.removeAllRanges(); s.addRange(r); toast('เลือกข้อความแล้ว กดคัดลอกได้เลย'); }
   function fail(e) {
@@ -421,7 +470,8 @@
     else if (name === 'pending') out = [
       { no: 'R0021', nick: 'ทราย', unit: 'U7', type: 'PERSONAL', typeLabel: 'ลากิจ', part: 'เต็มวัน', from: '2027-01-14', to: '2027-01-14', days: 1, reason: 'พาแม่ไปโรงพยาบาล', quota: { used: 1, total: 3, scope: 'ปีนี้' }, unpaid: 0, note: '' },
       { no: 'R0022', nick: 'จู', unit: 'U7', type: 'ANNUAL', typeLabel: 'ลาพักร้อน', part: 'เต็มวัน', from: '2027-01-20', to: '2027-01-22', days: 3, reason: 'กลับบ้านต่างจังหวัด', quota: { used: 5, total: 6, scope: 'ปีนี้' }, unpaid: 2, note: '⚠️ คนไม่พอ: 21/1 เหลือ 13 คน (ขั้นต่ำ 14)' },
-      { no: 'R0023', nick: 'บิว', unit: 'U7', type: 'SWAP', typeLabel: 'สลับวันหยุด', from: '2027-01-15', to: '2027-01-17', days: 0, partner: 'โมเม', reason: 'ไปงานบวช', swapCount: 'ครั้งที่ 2 จาก 2' }];
+      { no: 'R0023', nick: 'บิว', unit: 'U7', type: 'SWAP', typeLabel: 'สลับวันหยุด', from: '2027-01-15', to: '2027-01-17', days: 0, partner: 'โมเม', reason: 'ไปงานบวช', swapCount: 'ครั้งที่ 2 จาก 2' },
+      { no: 'R0024', nick: 'เมย์', unit: 'U7', type: 'OT', typeLabel: 'OT ทั้งทีม', from: '2027-01-24', to: '2027-01-24', days: 1, reason: 'งานเร่งยอดสิ้นเดือน', members: team.slice(0, 7) }];
     else if (name === 'decide') out = a.no === 'R0022' && !a.force && a.ok ? { blocked: ['21/1 คนใน U7 ต่ำกว่าขั้นต่ำ'] } : { no: a.no, status: a.ok ? 'อนุมัติ' : 'ไม่อนุมัติ' };
     else if (name === 'draft') {
       var dd = range(nxt.start, nxt.end);
@@ -431,6 +481,8 @@
           cells: dd.map(function (d) { return dow(d) === (d < '2027-02-07' ? q : nq) ? 'หยุด' : ''; }) }; }) };
     }
     else if (name === 'saveDraft') out = { changed: 34 };
+    else if (name === 'otCandidates') out = { unit: a.unit, days: range(a.from, a.to), list: team.map(function (n, i) { return { id: 'D' + i, nick: n, name: n, sts: range(a.from, a.to).map(function () { return i === 4 ? 'ลาป่วย' : i === 2 ? 'หยุด' : ''; }), leave: i === 4 }; }) };
+    else if (name === 'requestOT') out = { no: 'R0031', count: a.ids.length, auto: false };
     else if (name === 'report') out = { title: a.period.length === 4 ? 'ปี ' + (+a.period + 543) : cycleLabel(a.period), from: cur.start, to: cur.end,
       head: ['Unit', 'รหัส', 'ชื่อ-นามสกุล', 'ชื่อเล่น', 'หยุดประจำ', 'หยุดสลับ', 'นักขัตฤกษ์', 'พักร้อน', 'ลาป่วย', 'ลากิจ', 'ขาดงานไม่รับค่าจ้าง', 'พักร้อนคงเหลือ (ปี)', 'ลากิจคงเหลือ (ปี)', 'ใบรับรองแพทย์ค้าง'],
       rows: team.map(function (n, i) { return ['U7', '6700' + i, 'ตัวอย่าง ' + n, n, 4, i % 3 ? 0 : 1, 2, i === 1 ? 2 : 0, i === 4 ? 1.5 : 0, i === 2 ? 1 : 0, i === 5 ? 1 : 0, 6 - (i % 3), 3 - (i % 2), '']; }) };

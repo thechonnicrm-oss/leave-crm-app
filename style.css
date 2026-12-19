@@ -87,6 +87,8 @@ pre.hc { margin: 0; font-family: var(--font); font-size: 14px; white-space: pre-
 .st-ลาป่วย, .st-ป่วยครึ่งเช้า, .st-ป่วยครึ่งบ่าย { background: var(--c-sl); }
 .st-ลากิจ, .st-กิจครึ่งเช้า, .st-กิจครึ่งบ่าย { background: var(--c-pl); }
 .st-ขาดงาน, .st-ขาดงานครึ่งเช้า, .st-ขาดงานครึ่งบ่าย { background: var(--c-un); }
+.st-OT { background: #C7D2FE; color: #312E81; font-weight: 700; }
+input.otc { width: 18px; height: 18px; vertical-align: middle; accent-color: var(--accent); }
 
 /* form */
 .field { display: flex; flex-direction: column; gap: 6px; }
