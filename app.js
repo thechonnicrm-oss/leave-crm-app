@@ -245,7 +245,8 @@
   function pickCell(ri, ci, mode) {
     var g = mode === 'draft' ? state.draft : state.grid, r = g.rows[ri], d = g.days[ci].d, opts = [''].concat(g.statuses.filter(function (s) { return s !== 'ทำงาน'; }));
     openSheet('<h2>' + esc(r.nick) + ' · ' + th(d) + '</h2><div class="muted" style="margin-bottom:10px">ตอนนี้: ' + esc(r.cells[ci] && r.cells[ci] !== 'ทำงาน' ? r.cells[ci] : 'ทำงาน') + (mode === 'draft' ? ' · แก้ในร่าง ยังไม่บันทึก' : '') + '</div><div class="pick">' +
-      opts.map(function (s) { return '<button class="' + (s ? 'st-' + s : '') + '" data-set="' + esc(s) + '" data-r="' + ri + '" data-c="' + ci + '" data-m="' + mode + '">' + (s || 'ทำงาน') + '</button>'; }).join('') + '</div>');
+      opts.map(function (s) { return '<button class="' + (s ? 'st-' + s : '') + '" data-set="' + esc(s) + '" data-r="' + ri + '" data-c="' + ci + '" data-m="' + mode + '">' + (s || 'ทำงาน') + '</button>'; }).join('') + '</div>' +
+      '<button class="btn ghost" data-close="1" style="margin-top:12px">ปิด</button>');
   }
   function setCell(ri, ci, st, mode) {
     closeSheet();
