@@ -42,26 +42,17 @@
   }
 
   /* ---------- หน้า ของฉัน ---------- */
-  function quotaBlock(label, q, scope) {
-    var left = q.total - q.used, pct = q.total ? Math.min(100, q.used / q.total * 100) : 100, empty = left <= 0;
-    return '<div class="q' + (empty ? ' empty' : '') + '"><div class="q-row"><span>' + label + ' <span class="muted">(' + scope + ')</span></span><b>' +
-      (empty ? 'หมดโควต้า' : 'เหลือ ' + left + ' / ' + q.total + ' วัน') + '</b></div><div class="bar"><i style="width:' + pct + '%"></i></div>' +
-      (empty ? '<div><span class="unpaid">ลาเพิ่มจะเป็น ขาดงานไม่รับค่าจ้าง</span></div>' : '') +
-      (q.pending ? '<div class="muted">รออนุมัติ ' + q.pending + ' วัน</div>' : '') + '</div>';
-  }
   function renderHome() {
     var m = ME, el = $('page-home'), sc = m.statsCycle, sy = m.statsYear;
     el.innerHTML = (m.isHead ? '<div class="card"><div class="card-h"><h2>📋 ยอดประจำการวันนี้</h2><button class="chip" id="hcCopy">คัดลอก</button></div><pre class="hc" id="hcText">กำลังโหลด…</pre></div>' : '') +
-      '<div class="card"><div class="card-h"><h2>โควต้าการลา</h2><span class="muted">รอบ ' + esc(m.cycle.name) + '</span></div>' +
-      quotaBlock('ลาป่วย', m.quota.SICK, 'รอบนี้') + quotaBlock('ลาพักร้อน', m.quota.ANNUAL, 'ปีนี้') + quotaBlock('ลากิจ', m.quota.PERSONAL, 'ปีนี้') +
-      '<div class="q-row"><span>หยุดประจำรอบนี้</span><b>' + m.offThisCycle + ' / ' + m.offTarget + ' วัน</b></div>' +
-      (m.unpaidCycle ? '<div class="q-row"><span>ขาดงานไม่รับค่าจ้าง (รอบนี้)</span><b style="color:var(--bad)">' + m.unpaidCycle + ' วัน</b></div>' : '') +
-      (m.certsPending.length ? '<div class="notice bad">🩺 ใบรับรองแพทย์ค้างส่ง: ' + m.certsPending.join(', ') + ' · ส่งรูปในแชท ลางาน CRM</div>' : '') + '</div>' +
-      '<div class="card"><h2>📈 สถิติการลา</h2><table class="stats"><thead><tr><th></th><th>รอบนี้</th><th>ปี ' + m.yearBE + '</th></tr></thead><tbody>' +
-      [['ลาป่วย', 'sl'], ['ลากิจ', 'pl'], ['ลาพักร้อน', 'al'], ['ขาดงาน', 'un']].map(function (x) {
-        return '<tr' + (x[1] === 'un' && sy.un ? ' class="bad"' : '') + '><td>' + x[0] + '</td><td>' + sc[x[1]] + ' วัน</td><td>' + sy[x[1]] + ' วัน</td></tr>';
+      '<div class="card"><div class="card-h"><h2>📈 ลาไปแล้ว</h2><span class="muted">เดือนนี้ = รอบ ' + esc(m.cycle.name) + '</span></div><table class="stats"><thead><tr><th></th><th>เดือนนี้</th><th>ทั้งปี ' + m.yearBE + '</th></tr></thead><tbody>' +
+      [['ลาป่วย', 'sl'], ['ลากิจ', 'pl'], ['ลาพักร้อน', 'al'], ['ขาดงาน', 'un'], ['OT', 'ot']].map(function (x) {
+        return '<tr' + (x[1] === 'un' && sy.un ? ' class="bad"' : '') + '><td>' + x[0] + '</td><td>' + (sc[x[1]] || 0) + ' วัน</td><td>' + (sy[x[1]] || 0) + ' วัน</td></tr>';
       }).join('') +
-      '<tr><td><b>ลารวม</b></td><td><b>' + sc.total + ' วัน</b> <span class="muted">(' + sc.times + ' ครั้ง)</span></td><td><b>' + sy.total + ' วัน</b> <span class="muted">(' + sy.times + ' ครั้ง)</span></td></tr></tbody></table></div>' +
+      '<tr><td><b>ลารวม</b></td><td><b>' + sc.total + ' วัน</b> <span class="muted">(' + sc.times + ' ครั้ง)</span></td><td><b>' + sy.total + ' วัน</b> <span class="muted">(' + sy.times + ' ครั้ง)</span></td></tr></tbody></table>' +
+      '<div class="q-row" style="margin-top:10px"><span>หยุดประจำเดือนนี้</span><b>' + m.offThisCycle + ' / ' + m.offTarget + ' วัน</b></div>' +
+      (m.unpaidCycle ? '<div class="q-row"><span>ขาดงานไม่รับค่าจ้าง (เดือนนี้)</span><b style="color:var(--bad)">' + m.unpaidCycle + ' วัน</b></div>' : '') +
+      (m.certsPending.length ? '<div class="notice bad">🩺 ใบรับรองแพทย์ค้างส่ง: ' + m.certsPending.join(', ') + ' · ส่งรูปในแชท ลางาน CRM</div>' : '') + '</div>' +
       '<div class="card"><h2>คำขอของฉัน</h2><div id="reqList"><div class="muted">กำลังโหลด…</div></div></div>';
     if (m.isHead) api('headcount').then(function (h) { $('hcText').textContent = h.text; }).catch(function (e) { $('hcText').textContent = e.message; });
     api('myRequests').then(function (list) {
@@ -137,7 +128,7 @@
   }
   function quotaHint(type) {
     var q = ME.quota[type], left = q.total - q.used - q.pending;
-    if (left > 0) return '<div class="hint">โควต้าคงเหลือ ' + left + ' / ' + q.total + ' วัน</div>';
+    if (left > 0) return '';
     return '<div class="notice bad">หมดโควต้า' + ({ SICK: 'ลาป่วย', PERSONAL: 'ลากิจ', ANNUAL: 'ลาพักร้อน' })[type] + 'แล้ว คำขอนี้จะบันทึกเป็น <b>ขาดงานไม่รับค่าจ้าง</b></div>';
   }
   function sendLeave() {
@@ -178,7 +169,7 @@
       (r.partner ? '<dt>สลับกับ</dt><dd>' + esc(r.partner) + '</dd>' : '') +
       (r.swapCount ? '<dt>ขอสลับ/ย้ายรอบนี้</dt><dd' + (/เกิน/.test(r.swapCount) ? ' style="color:var(--bad);font-weight:700"' : '') + '>' + esc(r.swapCount) + '</dd>' : '') +
       '<dt>เหตุผล</dt><dd>' + esc(r.reason || '-') + '</dd>' +
-      (r.quota ? '<dt>โควต้า</dt><dd>ใช้ ' + r.quota.used + ' / ' + r.quota.total + ' วัน (' + r.quota.scope + ')</dd>' : '') +
+      (r.taken ? '<dt>' + esc(r.typeLabel) + 'ไปแล้ว</dt><dd>' + esc(r.taken) + '</dd>' : '') +
       (r.unpaid ? '<dt>ไม่รับค่าจ้าง</dt><dd style="color:var(--bad);font-weight:700">' + r.unpaid + ' วัน (หมดโควต้า)</dd>' : '') +
       (r.cert ? '<dt>ใบรับรองแพทย์</dt><dd>' + esc(r.cert) + '</dd>' : '') +
       (r.note ? '<dt>หมายเหตุ</dt><dd style="color:var(--warn)">' + esc(r.note) + '</dd>' : '') + '</dl>' +
@@ -460,7 +451,7 @@
     var data = {
       me: { id: '69048', name: 'ตัวอย่าง พนักงาน', nick: 'น้อยหน่า', unit: 'U7', role: 'หัวหน้า Unit', today: today, cycle: cur, next: nxt,
         quota: { SICK: { total: 3, used: 0.5, pending: 0 }, ANNUAL: { total: 6, used: 2, pending: 0 }, PERSONAL: { total: 3, used: 3, pending: 0 } },
-        offTarget: 4, offThisCycle: 4, statsCycle: { sl: 0.5, pl: 0.5, al: 0, un: 0, total: 1, times: 2 }, statsYear: { sl: 2.5, pl: 3, al: 2, un: 1, total: 8.5, times: 6 }, yearBE: 2570,
+        offTarget: 4, offThisCycle: 4, statsCycle: { sl: 0.5, pl: 0.5, al: 0, un: 0, ot: 1, total: 1, times: 2 }, statsYear: { sl: 2.5, pl: 3, al: 2, un: 1, ot: 3, total: 8.5, times: 6 }, yearBE: 2570,
         unpaidCycle: 0, certsPending: [], notice: { ANNUAL: 7, PERSONAL: 3 }, editUnits: ['U7', 'U21', 'U10'], isHead: true, isBoss: false, pendingCount: 3 },
       myRequests: [{ no: 'R0012', type: 'ลาพักร้อน', part: 'เต็มวัน', from: '2027-01-20', to: '2027-01-21', status: 'รออนุมัติ', canCancel: true },
         { no: 'R0009', type: 'ลากิจ', part: 'ครึ่งเช้า', from: '2027-01-13', to: '2027-01-13', status: 'อนุมัติ' },
@@ -478,8 +469,8 @@
     }
     else if (name === 'headcount') out = { text: '📋 ยอดประจำการ พฤ. 7 ม.ค. 2570\n\nU7 ประชากร 19 คน\nหยุดประจำ 3 คน\nลาป่วย 1 คน\nเหลือประจำการ 15 คน\n\nU10 ประชากร 16 คน\nหยุดประจำ 2 คน\nเหลือประจำการ 14 คน\n\nU21 ประชากร 7 คน\nหยุดประจำ 1 คน\nลากิจ 1 คน\nเหลือประจำการ 5 คน' };
     else if (name === 'pending') out = [
-      { no: 'R0021', nick: 'ทราย', unit: 'U7', type: 'PERSONAL', typeLabel: 'ลากิจ', part: 'เต็มวัน', from: '2027-01-14', to: '2027-01-14', days: 1, reason: 'พาแม่ไปโรงพยาบาล', quota: { used: 1, total: 3, scope: 'ปีนี้' }, unpaid: 0, note: '' },
-      { no: 'R0022', nick: 'จู', unit: 'U7', type: 'ANNUAL', typeLabel: 'ลาพักร้อน', part: 'เต็มวัน', from: '2027-01-20', to: '2027-01-22', days: 3, reason: 'กลับบ้านต่างจังหวัด', quota: { used: 5, total: 6, scope: 'ปีนี้' }, unpaid: 2, note: '⚠️ คนไม่พอ: 21/1 เหลือ 13 คน (ขั้นต่ำ 14)' },
+      { no: 'R0021', nick: 'ทราย', unit: 'U7', type: 'PERSONAL', typeLabel: 'ลากิจ', part: 'เต็มวัน', from: '2027-01-14', to: '2027-01-14', days: 1, reason: 'พาแม่ไปโรงพยาบาล', taken: 'เดือนนี้ 0 วัน · ปีนี้ 1 วัน', unpaid: 0, note: '' },
+      { no: 'R0022', nick: 'จู', unit: 'U7', type: 'ANNUAL', typeLabel: 'ลาพักร้อน', part: 'เต็มวัน', from: '2027-01-20', to: '2027-01-22', days: 3, reason: 'กลับบ้านต่างจังหวัด', taken: 'เดือนนี้ 0 วัน · ปีนี้ 5 วัน', unpaid: 2, note: '⚠️ คนไม่พอ: 21/1 เหลือ 13 คน (ขั้นต่ำ 14)' },
       { no: 'R0023', nick: 'บิว', unit: 'U7', type: 'SWAP', typeLabel: 'สลับวันหยุด', from: '2027-01-15', to: '2027-01-17', days: 0, partner: 'โมเม', reason: 'ไปงานบวช', swapCount: 'ครั้งที่ 2 จาก 2' },
       { no: 'R0024', nick: 'เมย์', unit: 'U7', type: 'OT', typeLabel: 'OT ทั้งทีม', from: '2027-01-24', to: '2027-01-24', days: 1, reason: 'งานเร่งยอดสิ้นเดือน', members: team.slice(0, 7) }];
     else if (name === 'decide') out = a.no === 'R0022' && !a.force && a.ok ? { blocked: ['21/1 คนใน U7 ต่ำกว่าขั้นต่ำ'] } : { no: a.no, status: a.ok ? 'อนุมัติ' : 'ไม่อนุมัติ' };
